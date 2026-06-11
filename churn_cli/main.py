@@ -1,9 +1,9 @@
 import click
 import questionary
-from scanner import scan
-from compressor import compress
-from gemini import generate
-from output import save
+from .scanner import scan
+from .compressor import compress
+from .gemini import generate
+from .output import save
 
 @click.command()
 @click.argument('project_path')
