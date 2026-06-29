@@ -1,0 +1,28 @@
+[project]
+name = "churn-cli"
+version = "0.2.0"
+description = "Read your codebase. Generate interview questions."
+authors = [{name = "dhawalshankar"}]
+readme = "README.md"
+requires-python = ">=3.8"
+dependencies = [
+    "google-genai",
+    "click",
+    "python-dotenv",
+    "questionary",
+]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+]
+
+[project.urls]
+Homepage = "https://github.com/DhawalShankar/project-churn"
+
+[project.scripts]
+churn = "churn_cli.main:churn"
+
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"

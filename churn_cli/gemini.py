@@ -1,3 +1,4 @@
+# gemini.py
 from google import genai
 from google.genai import errors
 import os
@@ -8,29 +9,24 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-# --- PERSISTENT KEY STORAGE LOGIC ---
-# Creates a cross-platform hidden config path in the user home directory (~/.churn/config.json)
 CONFIG_DIR = pathlib.Path.home() / ".churn"
 CONFIG_FILE = CONFIG_DIR / "config.json"
 
+LEVEL_MAP = {"fresher": "0-1 yr", "mid": "1-3 yr", "senior": "3-5 yr"}
+
 def get_stored_api_key() -> str:
-    """Retrieves the API key from environment variables or global local storage."""
-    # Priority 1: Check environment variable (.env or system env)
-    if os.getenv("GEMINI_API_KEY"):
-        return os.getenv("GEMINI_API_KEY")
-        
-    # Priority 2: Check global local configuration file
+    key = os.getenv("GEMINI_API_KEY")
+    if key:
+        return key
     if CONFIG_FILE.exists():
         try:
             with open(CONFIG_FILE, "r", encoding="utf-8") as f:
-                config_data = json.load(f)
-                return config_data.get("GEMINI_API_KEY", "")
+                return json.load(f).get("GEMINI_API_KEY", "")
         except Exception:
             pass
     return ""
 
 def store_api_key(key: str):
-    """Saves the API key securely to global disk storage for future executions."""
     try:
         CONFIG_DIR.mkdir(parents=True, exist_ok=True)
         with open(CONFIG_FILE, "w", encoding="utf-8") as f:
@@ -39,73 +35,59 @@ def store_api_key(key: str):
     except Exception as e:
         print(f"⚠️  Could not save API key globally: {e}")
 
-# Fetch key automatically on script initialization
-api_key = get_stored_api_key()
+# Lazy init
+_client = None
 
-if not api_key:
-    print("🔑 GEMINI_API_KEY not found in environment or local storage.")
-    api_key = questionary.password(
-        "Enter your Gemini API Key:"
-    ).ask()
+def get_client():
+    global _client
+    if _client is None:
+        api_key = get_stored_api_key()
+        if not api_key:
+            print("🔑 GEMINI_API_KEY not found in environment or local storage.")
+            api_key = questionary.password("Enter your Gemini API Key:").ask()
+            if not api_key:
+                raise ValueError("Gemini API Key is required.")
+            store_api_key(api_key)
+        _client = genai.Client(api_key=api_key)
+    return _client
 
-    if not api_key:
-        raise ValueError("Gemini API Key is required.")
-    
-    # Persist the newly collected key to the user's system profile
-    store_api_key(api_key)
-
-client = genai.Client(api_key=api_key)
-
-
-def generate(code: str, level: str) -> dict:
+def generate(code: str, level: str, n: int = 10) -> dict:
+    exp = LEVEL_MAP.get(level, "1-3 yr")
     prompt = f"""
 You are a senior software engineer conducting a technical interview.
-Analyze this codebase and generate 10 interview questions with answers
-for a {level} level developer ({"0-1 yr" if level == "fresher" else "1-3 yr" if level == "mid" else "3-5 yr"} experience).
-
+Analyze this codebase and generate {n} interview questions with answers
+for a {level} level developer ({exp} experience).
 Return ONLY valid JSON. No explanation. No markdown.
-
 Format:
 {{"{level}": [{{"question": "...", "answer": "..."}}]}}
-
 Codebase:
 {code}
 """
     primary_model = "gemini-flash-latest"
-    fallback_model = "gemini-2.5-flash" # Lightweight, high-availability fallback target
+    fallback_model = "gemini-2.5-flash"
+
+    client = get_client()
 
     try:
-        # Execution attempt via your standard primary configuration
-        response = client.models.generate_content(
-            model=primary_model,
-            contents=prompt
-        )
+        response = client.models.generate_content(model=primary_model, contents=prompt)
     except errors.ServerError as e:
-        # Route 503 Overloaded exceptions down to the fallback model pool
         if e.code == 503:
             print(f"\n⚠️  {primary_model} is experiencing high demand. Stepping down to {fallback_model}...")
             try:
-                response = client.models.generate_content(
-                    model=fallback_model,
-                    contents=prompt
-                )
+                response = client.models.generate_content(model=fallback_model, contents=prompt)
             except Exception as fallback_err:
                 print(f"\n❌ Both models failed. Fallback error: {fallback_err}")
-                print("Exiting gracefully. Please verify your connection status and try again.")
                 return {}
         else:
-            # Handle non-503 crashes gracefully without printing a massive stack trace
-            print(f"\n❌ Server Error encountered: Code {e.code} - {e.message}")
+            print(f"\n❌ Server Error: Code {e.code} - {e.message}")
             return {}
     except Exception as general_err:
         print(f"\n❌ Connection Error: {general_err}")
         return {}
 
-    text = response.text.strip()
-    text = text.replace("```json", "").replace("```", "")
-
+    text = response.text.strip().replace("```json", "").replace("```", "")
     try:
         return json.loads(text)
     except json.JSONDecodeError:
-        print("\n❌ Error: Received malformed JSON format from the model response block.")
+        print("\n❌ Error: Malformed JSON from model.")
         return {}

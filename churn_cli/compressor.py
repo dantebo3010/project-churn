@@ -1,3 +1,4 @@
+# compressor.py
 def compress(files: list[str]) -> str:
     result = []
     total_chars = 0

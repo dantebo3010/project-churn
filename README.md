@@ -1,78 +1,65 @@
 # Churn
-
-> A personal developer CLI tool that reads your codebase and generates interview questions based on your actual project.
-
----
-
-## What It Does
-
-Churn scans a local project directory, identifies the most frequently edited files using `git log`, compresses the code, and sends it to the Gemini API. It returns 15 interview questions with detailed answers across 3 experience levels, saved as a markdown file.
+> Read your codebase. Generate interview questions.
 
 ---
 
-## Current State
+## Install
 
-This is a personal project under active development. It is not published to PyPI yet.
+```bash
+pip install churn-cli
+```
 
-**What works today:**
-- Local project directory scanning (recursive, all subfolders)
-- Git-based important file detection via `git log --stat`
-- Code compression — strips comments and blank lines
-- Gemini API integration (`google-genai`)
-- Structured JSON output parsed into a markdown file
-- 3 experience levels: Fresher / Mid / Senior — 5 questions each
+Requires Python 3.8+ and a Gemini API key from [aistudio.google.com](https://aistudio.google.com)
 
 ---
 
 ## Usage
 
-**Requirements:** Python 3.8+, a Gemini API key from [aistudio.google.com](https://aistudio.google.com)
-
 ```bash
-# Clone the repo
-git clone https://github.com/dhawalshankar/churn
-cd churn
-
-# Create and activate virtual environment
-python -m venv churn-env
-churn-env\Scripts\activate  # Windows
-source churn-env/bin/activate  # Mac/Linux
-
-# Install dependencies
-pip install google-genai click python-dotenv
-
-# Add your Gemini API key
-echo GEMINI_API_KEY=your_key_here > .env
-
-# Run
-python main.py ./your-project-path
+churn /path/to/your/project
 ```
 
-Output is saved to `churn-output.md` in the current directory.
+First run pe Gemini API key maangega — ek baar enter karo, save ho jaata hai globally.
+
+### Options
+
+```bash
+churn /path/to/project --level senior          # skip interactive prompt
+churn /path/to/project --questions 15          # custom question count (default: 10)
+churn /path/to/project --output report.md      # custom output file
+churn /path/to/project --format json           # json output instead of markdown
+churn /path/to/project --ignore tests/ --ignore migrations/  # skip folders
+
+churn --version   # show version
+churn --help      # show all options
+```
 
 ---
 
-## Output Structure
+## What It Does
+
+Churn scans a local project directory, identifies the most frequently edited files using `git log`, compresses the code, and sends it to the Gemini API. It returns interview questions with detailed answers, saved as a markdown or JSON file.
+
+---
+
+## Output Example
 
 ```markdown
-## FRESHER
-Q1: What does this project do?
-A: ...
+# Churn — MID Level
 
-## MID
-Q1: Why did you choose this database over alternatives?
-A: ...
+**Q1: In `matchingService.js`, what are the three criteria for a perfect match?**
 
-## SENIOR
-Q1: What are the security risks in your current architecture?
-A: ...
+The `findMatches` function checks: same campus, userProfile's wantedElectives includes
+student's currentElective, and student's wantedElectives includes userProfile's currentElective.
+
+---
 ```
 
 ---
 
 ## Files Scanned
 
-**Included:** `.py` `.js` `.ts` `.tsx` `.jsx` `.java` `.go` `.cpp`
+**Included:** `.py` `.js` `.ts` `.tsx` `.jsx` `.java` `.go` `.cpp` `.env.example`
 
 **Ignored:** `node_modules/` `.git/` `dist/` `build/` `__pycache__/` `.next/` `venv/` `churn-env/`
 
@@ -82,24 +69,44 @@ A: ...
 
 - No code is stored at any point
 - Everything runs locally — no backend server
-- Code is processed in memory, sent to Gemini, and wiped immediately
+- Code is sent to Gemini API for processing only
 - Gemini API does not use API request data for model training
 
 ---
 
 ## Tech Stack
 
-- Python 3.12
+- Python 3.8+
 - `google-genai` — Gemini API SDK
 - `click` — CLI
 - `python-dotenv` — environment variables
+- `questionary` — interactive prompts
+
+---
+
+## Local Development
+
+```bash
+git clone https://github.com/DhawalShankar/project-churn
+cd project-churn
+python -m venv venv
+venv\Scripts\activate        # Windows
+source venv/bin/activate     # Mac/Linux
+pip install -e .
+churn /path/to/project
+```
 
 ---
 
 ## Roadmap
 
-- [ ] PyPI publish — `pip install churn`
+- [x] PyPI publish — `pip install churn-cli`
+- [x] Custom question count — `--questions`
+- [x] Custom output path — `--output`
+- [x] JSON export — `--format json`
+- [x] Skip folders — `--ignore`
 - [ ] GitHub public repo URL support
+- [ ] Groq integration — faster, free alternative
 - [ ] VS Code Extension
 - [ ] Custom focus flag — `--focus security`
 - [ ] PDF export
@@ -108,6 +115,5 @@ A: ...
 
 ## License
 
-This is a personal project. All rights reserved.
-
+Personal project. All rights reserved.
 © 2026 dhawalshankar

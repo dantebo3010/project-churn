@@ -1,3 +1,4 @@
+# scanner.py
 import os
 import subprocess
 from pathlib import Path
@@ -24,18 +25,20 @@ def get_git_important_files(project_path: str) -> list[str]:
     except:
         return []
 
-def scan(project_path: str) -> list[str]:
+def scan(project_path: str, extra_ignore: set = None) -> list[str]:
+    ignore = IGNORE | (extra_ignore or set())
+
     # pehle git se important files
     git_files = get_git_important_files(project_path)
-    
+
     # phir walk karo andar tak
     all_files = []
     for root, dirs, filenames in os.walk(project_path):
-        dirs[:] = [d for d in dirs if d not in IGNORE]
+        dirs[:] = [d for d in dirs if d not in ignore]
         for file in filenames:
             if file.endswith(('.py', '.js', '.ts', '.tsx', '.jsx', '.java', '.go', '.cpp', '.env.example')):
                 all_files.append(os.path.join(root, file))
-    
+
     # git wali files pehle, baaki baad mein
     combined = git_files + [f for f in all_files if f not in git_files]
     return combined
