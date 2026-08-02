@@ -21,7 +21,7 @@ build/
 
 # Output
 churn-output.md
-
+churn-output.json
 # OS
 .DS_Store
 Thumbs.db

@@ -4,9 +4,11 @@ import os
 import subprocess
 import sys
 import urllib.request
+from contextlib import contextmanager
 import click
 import questionary
 from importlib.metadata import version as pkg_version
+from . import scanner
 from .scanner import scan
 from .compressor import compress
 from .generator import generate, generate_docs
@@ -70,6 +72,31 @@ def _update_flag_callback(ctx, param, value):
     ctx.exit()
 
 
+@contextmanager
+def resolve_project(project_path: str):
+    """Yields a local directory to scan. If project_path is a GitHub URL, clones it
+    into a temp dir first and deletes the clone once the caller's block finishes
+    (success or failure)."""
+    if scanner.is_github_url(project_path):
+        token = cfgmod.get_github_token()
+        click.echo(f"🌐 Cloning {project_path} ...")
+        try:
+            temp_dir = scanner.clone_repo(project_path, token or None)
+        except RuntimeError as e:
+            click.echo(f"❌ Could not clone repo: {e}")
+            if not token:
+                click.echo("ℹ️  If this is a private repo, run `churn auth github` to set a token.")
+            raise SystemExit(1)
+
+        try:
+            yield temp_dir
+        finally:
+            scanner.cleanup_clone(temp_dir)
+            click.echo("🧹 Cleaned up cloned repo")
+    else:
+        yield project_path
+
+
 @click.group()
 @click.version_option(version=pkg_version(PACKAGE_NAME), prog_name="churn")
 @click.option('--update', is_flag=True, expose_value=False, is_eager=True,
@@ -105,11 +132,13 @@ def interview(project_path, questions, level, output, fmt, ignore):
             return
         level = LEVEL_CHOICES[choice]
 
-    click.echo("🔍 Scanning...")
-    files = scan(project_path, extra_ignore=set(ignore))
-    click.echo(f"📁 Found {len(files)} files")
-    click.echo("⚡ Compressing...")
-    code = compress(files)
+    with resolve_project(project_path) as local_path:
+        click.echo("🔍 Scanning...")
+        files = scan(local_path, extra_ignore=set(ignore))
+        click.echo(f"📁 Found {len(files)} files")
+        click.echo("⚡ Compressing...")
+        code = compress(files, base_dir=local_path)
+
     click.echo("🤖 Generating questions...")
     data = generate(code, level, n=questions)
     save(data, level, path=output, fmt=fmt)
@@ -148,11 +177,13 @@ def docs(project_path, only, output, ignore, force):
         needed_types = DOC_ORDER[:]
         write_types = DOC_ORDER[:]
 
-    click.echo("🔍 Scanning...")
-    files = scan(project_path, extra_ignore=set(ignore))
-    click.echo(f"📁 Found {len(files)} files")
-    click.echo("⚡ Compressing...")
-    code = compress(files)
+    with resolve_project(project_path) as local_path:
+        click.echo("🔍 Scanning...")
+        files = scan(local_path, extra_ignore=set(ignore))
+        click.echo(f"📁 Found {len(files)} files")
+        click.echo("⚡ Compressing...")
+        code = compress(files, base_dir=local_path)
+
     code_hash = hashlib.sha256(code.encode("utf-8")).hexdigest()
 
     cache = load_cache(output)
@@ -216,7 +247,32 @@ def auth_status():
         key = cfg.get("providers", {}).get(p, {}).get("api_key")
         marker = " (active)" if p == active else ""
         click.echo(f"{p.capitalize():<8} : {cfgmod.mask_key(key)}{marker}")
+    click.echo(f"{'Github':<8} : {cfgmod.mask_key(cfg.get('github_token'))}")
     click.echo(f"Config   : {cfgmod.CONFIG_FILE}")
+
+
+@auth.command("github")
+@click.option('--token', default=None, help='GitHub Personal Access Token (skips the interactive prompt)')
+@click.option('--logout', is_flag=True, default=False, help='Remove the stored GitHub token')
+def auth_github(token, logout):
+    """Set, update, or remove your GitHub token — used to clone repos for interview/docs generation."""
+    if logout:
+        cfgmod.clear_github_token()
+        click.echo("⚠ GitHub token removed.")
+        return
+
+    if not token:
+        click.echo("ℹ️  Public repos work without a token. A token is only needed for\n"
+                    "   private repos or to avoid GitHub's low unauthenticated rate limits.")
+        token = questionary.password(
+            "Enter your GitHub Personal Access Token (leave blank to skip):"
+        ).ask()
+        if not token:
+            click.echo("No token entered. Skipped.")
+            return
+
+    cfgmod.set_github_token(token)
+    click.echo("✔ GitHub token saved.")
 
 
 # ── config ────────────────────────────────────────────────────────────
@@ -234,6 +290,8 @@ def config_show():
     display = json.loads(json.dumps(cfg))
     for p, data in display.get("providers", {}).items():
         data["api_key"] = cfgmod.mask_key(data.get("api_key"))
+    if "github_token" in display:
+        display["github_token"] = cfgmod.mask_key(display.get("github_token"))
     click.echo(json.dumps(display, indent=2))
 
 

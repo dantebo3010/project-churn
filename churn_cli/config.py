@@ -13,6 +13,7 @@ IMPLEMENTED_PROVIDERS = ["gemini", "groq", "openai"]
 DEFAULT_CONFIG = {
     "active_provider": DEFAULT_PROVIDER,
     "providers": {p: {"api_key": None} for p in SUPPORTED_PROVIDERS},
+    "github_token": None,
     "theme": "dark",
     "telemetry": False,
 }
@@ -98,6 +99,27 @@ def clear_api_key(provider: str):
     cfg = load_config()
     if provider in cfg.get("providers", {}):
         cfg["providers"][provider]["api_key"] = None
+    save_config(cfg)
+
+
+def get_github_token() -> str:
+    """Env var takes precedence, e.g. GITHUB_TOKEN."""
+    env_key = os.getenv("GITHUB_TOKEN")
+    if env_key:
+        return env_key
+    cfg = load_config()
+    return cfg.get("github_token") or ""
+
+
+def set_github_token(token: str):
+    cfg = load_config()
+    cfg["github_token"] = token
+    save_config(cfg)
+
+
+def clear_github_token():
+    cfg = load_config()
+    cfg["github_token"] = None
     save_config(cfg)
 
 
