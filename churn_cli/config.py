@@ -1,0 +1,109 @@
+import json
+import os
+import pathlib
+import stat
+
+CONFIG_DIR = pathlib.Path.home() / ".churn"
+CONFIG_FILE = CONFIG_DIR / "config.json"
+
+DEFAULT_PROVIDER = "gemini"
+SUPPORTED_PROVIDERS = ["gemini", "groq", "openai"]
+IMPLEMENTED_PROVIDERS = ["gemini", "groq", "openai"]
+
+DEFAULT_CONFIG = {
+    "active_provider": DEFAULT_PROVIDER,
+    "providers": {p: {"api_key": None} for p in SUPPORTED_PROVIDERS},
+    "theme": "dark",
+    "telemetry": False,
+}
+
+
+def _migrate_old_format(data: dict) -> dict:
+    """Old config.json was flat: {"GEMINI_API_KEY": "..."}.
+    Migrate it into the new nested schema without losing the key."""
+    if "providers" in data:
+        return data  # already new format
+
+    old_key = data.get("GEMINI_API_KEY")
+    new_data = json.loads(json.dumps(DEFAULT_CONFIG))  # deep copy
+    if old_key:
+        new_data["providers"]["gemini"]["api_key"] = old_key
+    return new_data
+
+
+def load_config() -> dict:
+    if not CONFIG_FILE.exists():
+        return json.loads(json.dumps(DEFAULT_CONFIG))
+    try:
+        with open(CONFIG_FILE, "r", encoding="utf-8") as f:
+            data = json.load(f)
+    except Exception:
+        return json.loads(json.dumps(DEFAULT_CONFIG))
+
+    data = _migrate_old_format(data)
+
+    # backfill any keys missing from an older config (e.g. new provider added later)
+    merged = json.loads(json.dumps(DEFAULT_CONFIG))
+    merged.update({k: v for k, v in data.items() if k != "providers"})
+    merged["providers"].update(data.get("providers", {}))
+    return merged
+
+
+def save_config(cfg: dict):
+    try:
+        CONFIG_DIR.mkdir(parents=True, exist_ok=True)
+        with open(CONFIG_FILE, "w", encoding="utf-8") as f:
+            json.dump(cfg, f, indent=2)
+        try:
+            os.chmod(CONFIG_FILE, stat.S_IRUSR | stat.S_IWUSR)  # 600 — best-effort, no-op-ish on Windows
+        except Exception:
+            pass
+    except Exception as e:
+        print(f"⚠️  Could not save config: {e}")
+
+
+def get_active_provider() -> str:
+    return load_config().get("active_provider", DEFAULT_PROVIDER)
+
+
+def set_active_provider(provider: str):
+    if provider not in SUPPORTED_PROVIDERS:
+        raise ValueError(f"Unknown provider: {provider}")
+    cfg = load_config()
+    cfg["active_provider"] = provider
+    save_config(cfg)
+
+
+def get_api_key(provider: str = None) -> str:
+    """Env var takes precedence, e.g. GEMINI_API_KEY / GROQ_API_KEY / OPENAI_API_KEY."""
+    provider = provider or get_active_provider()
+    env_key = os.getenv(f"{provider.upper()}_API_KEY")
+    if env_key:
+        return env_key
+    cfg = load_config()
+    return cfg.get("providers", {}).get(provider, {}).get("api_key") or ""
+
+
+def set_api_key(provider: str, key: str):
+    if provider not in SUPPORTED_PROVIDERS:
+        raise ValueError(f"Unknown provider: {provider}")
+    cfg = load_config()
+    cfg.setdefault("providers", {}).setdefault(provider, {})["api_key"] = key
+    save_config(cfg)
+
+
+def clear_api_key(provider: str):
+    if provider not in SUPPORTED_PROVIDERS:
+        raise ValueError(f"Unknown provider: {provider}")
+    cfg = load_config()
+    if provider in cfg.get("providers", {}):
+        cfg["providers"][provider]["api_key"] = None
+    save_config(cfg)
+
+
+def mask_key(key: str) -> str:
+    if not key:
+        return "(not set)"
+    if len(key) <= 4:
+        return "*" * len(key)
+    return "*" * (len(key) - 4) + key[-4:]

@@ -8,6 +8,43 @@ FILENAME_MAP = {
 }
 
 PDF_SECTION_ORDER = ["readme", "prd", "arch"]
+CACHE_FILENAME = ".churn-cache.json"
+
+
+def load_cache(output_dir: str) -> dict:
+    """Per-doc-type { hash } tracking so unchanged docs can be skipped."""
+    path = os.path.join(output_dir, CACHE_FILENAME)
+    if os.path.exists(path):
+        try:
+            with open(path, "r", encoding="utf-8") as f:
+                return json.load(f)
+        except Exception:
+            return {}
+    return {}
+
+
+def save_cache(output_dir: str, cache: dict):
+    try:
+        os.makedirs(output_dir, exist_ok=True)
+        path = os.path.join(output_dir, CACHE_FILENAME)
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(cache, f, indent=2)
+    except Exception as e:
+        print(f"⚠️  Could not save cache file: {e}")
+
+
+def read_existing_doc(output_dir: str, doc_type: str) -> str | None:
+    filename = FILENAME_MAP.get(doc_type)
+    if not filename:
+        return None
+    path = os.path.join(output_dir, filename)
+    if os.path.exists(path):
+        try:
+            with open(path, "r", encoding="utf-8") as f:
+                return f.read()
+        except Exception:
+            return None
+    return None
 
 
 def save(data: dict, level: str, path: str = "churn-output.md", fmt: str = "md"):
@@ -27,12 +64,16 @@ def save(data: dict, level: str, path: str = "churn-output.md", fmt: str = "md")
     print(f"✅ Saved to {path}")
 
 
-def save_docs(generated: dict, output_dir: str = "churn-docs", make_pdf: bool = False):
-    """Write each generated doc as its own markdown file, and optionally
-    combine all of them into a single REPORT.pdf."""
+def save_docs(generated: dict, output_dir: str = "churn-docs", write_types=None, make_pdf: bool = False):
+    """Write each generated doc as its own markdown file (only for doc_types
+    listed in write_types — pass None to write everything in `generated`),
+    and optionally combine all of them into a single REPORT.pdf."""
     os.makedirs(output_dir, exist_ok=True)
+    write_set = set(generated.keys()) if write_types is None else set(write_types)
 
     for doc_type, content in generated.items():
+        if doc_type not in write_set:
+            continue
         filename = FILENAME_MAP.get(doc_type, f"{doc_type.upper()}.md")
         path = os.path.join(output_dir, filename)
         with open(path, "w", encoding="utf-8") as f:
@@ -50,7 +91,7 @@ def save_docs(generated: dict, output_dir: str = "churn-docs", make_pdf: bool = 
         except Exception as e:
             print(f"⚠️  Could not generate PDF: {e}")
 
-    print(f"\n📂 All docs saved to {output_dir}/")
+    print(f"\n📂 Output saved to {output_dir}/")
 
 
 def _write_pdf(generated: dict, pdf_path: str):
