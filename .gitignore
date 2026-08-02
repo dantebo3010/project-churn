@@ -3,6 +3,7 @@ churn-env/
 venv/
 .venv/
 env/
+churn-docs/
 
 # Environment Variables
 .env

@@ -1,4 +1,3 @@
-```markdown
 # PRD: Churn
 > One command. Every doc your project needs. Every question your interview demands.
 

@@ -1,7 +1,7 @@
 [project]
 name = "churn-cli"
-version = "0.2.0"
-description = "Read your codebase. Generate interview questions."
+version = "0.3.0"
+description = "Read your codebase. Generate interview questions or full project docs."
 authors = [{name = "dhawalshankar"}]
 readme = "README.md"
 requires-python = ">=3.8"
@@ -10,6 +10,7 @@ dependencies = [
     "click",
     "python-dotenv",
     "questionary",
+    "markdown",
 ]
 classifiers = [
     "Programming Language :: Python :: 3",
@@ -17,11 +18,14 @@ classifiers = [
     "Operating System :: OS Independent",
 ]
 
+[project.optional-dependencies]
+pdf = ["xhtml2pdf"]
+
 [project.urls]
 Homepage = "https://github.com/DhawalShankar/project-churn"
 
 [project.scripts]
-churn = "churn_cli.main:churn"
+churn = "churn_cli.main:cli"
 
 [build-system]
 requires = ["setuptools>=61"]
