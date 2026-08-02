@@ -15,20 +15,27 @@ For PDF export support (`--only pdf`):
 pip install "churn-cli[pdf]"
 ```
 
-Requires Python 3.8+ and a Gemini API key from [aistudio.google.com](https://aistudio.google.com)
+For Groq or OpenAI as your provider:
+
+```bash
+pip install "churn-cli[groq]"
+pip install "churn-cli[openai]"
+```
+
+Requires Python 3.8+. By default Churn uses Gemini — get a free key at [aistudio.google.com](https://aistudio.google.com).
 
 ---
 
 ## Usage
 
-Churn has two commands: `interview` for interview prep, and `docs` for documentation generation.
+Churn has two main commands: `interview` for interview prep, and `docs` for documentation generation.
 
 ```bash
 churn interview /path/to/your/project
 churn docs /path/to/your/project
 ```
 
-First run pe Gemini API key maangega — ek baar enter karo, save ho jaata hai globally.
+First run pe active provider ka API key maangega — ek baar enter karo, save ho jaata hai globally (`~/.churn/config.json`).
 
 ---
 
@@ -80,6 +87,7 @@ churn docs /path/to/project --only readme,prd          # generate only specific 
 churn docs /path/to/project --only readme,prd,arch,pdf # include a combined PDF report
 churn docs /path/to/project --output my-docs/           # custom output folder
 churn docs /path/to/project --ignore tests/             # skip folders
+churn docs /path/to/project --force                     # regenerate even if code is unchanged
 ```
 
 ### Options
@@ -88,6 +96,7 @@ churn docs /path/to/project --ignore tests/             # skip folders
 --only TEXT        Comma separated: readme, prd, arch, pdf  [default: readme,prd,arch]
 -o, --output TEXT  Output folder  [default: churn-docs/]
 -i, --ignore TEXT  Extra folders to ignore (repeatable)
+--force            Regenerate every doc even if the code hasn't changed since the last run
 ```
 
 ### Output
@@ -104,8 +113,55 @@ Each doc is generated strictly from what's in the code — README, PRD, and ARCH
 don't invent features, flags, or files that aren't actually there. The PRD's roadmap
 section is inferred from real TODOs and unfinished code paths, not guesses.
 
+**Smart caching:** Churn hashes your compressed code on every run. If nothing's changed
+since the last `docs` run, unchanged doc types are skipped instead of re-generated — saving
+API calls. Use `--force` to regenerate anyway. If a doc already exists, Churn *updates* it
+instead of rewriting from scratch, preserving wording that's still accurate.
+
 > PDF export uses `xhtml2pdf` (pure Python) — no native GTK/Cairo dependencies, so it
 > works out of the box on Windows, macOS, and Linux. Requires `pip install "churn-cli[pdf]"`.
+
+---
+
+## `churn auth`
+
+Manage API key authentication per provider.
+
+```bash
+churn auth login                       # set/update key for the active provider
+churn auth login --provider groq       # set/update key for a specific provider
+churn auth logout                      # remove key for the active provider
+churn auth logout --provider openai    # remove key for a specific provider
+churn auth status                      # show active provider + masked key status for all providers
+```
+
+---
+
+## `churn config`
+
+View and edit local Churn configuration.
+
+```bash
+churn config show                  # print full config (API keys masked)
+churn config set theme dark        # set a non-secret config value
+churn config provider              # interactively switch active provider
+churn config provider groq         # switch active provider directly
+churn config open                  # print (and try to open) the config file location
+```
+
+> `api_key`, `providers`, and `active_provider` can't be changed via `config set` —
+> use `churn auth login` and `churn config provider` for those.
+
+---
+
+## `churn update`
+
+Check PyPI for a newer version and self-update.
+
+```bash
+churn update
+churn --update   # equivalent global flag
+```
 
 ---
 
@@ -113,17 +169,33 @@ section is inferred from real TODOs and unfinished code paths, not guesses.
 
 ```bash
 churn --version   # show version
-churn --help      # show all options
+churn --update    # check for and install the latest version from PyPI
+churn --help      # show all commands and options
 ```
 
 ---
 
 ## What It Does
 
-Churn scans a local project directory, identifies the most frequently edited files using `git log`, compresses the code, and sends it to the Gemini API.
+Churn scans a local project directory, identifies the most frequently edited files using `git log`, compresses the code, and sends it to your active AI provider (Gemini by default, Groq or OpenAI as alternatives).
 
 - `churn interview` returns interview questions with detailed answers, saved as markdown or JSON.
 - `churn docs` returns a full documentation set (README, PRD, ARCHITECTURE, and an optional combined PDF report).
+
+---
+
+## Providers
+
+Churn supports multiple AI providers — switch anytime with `churn config provider`:
+
+| Provider | Model | Notes |
+|---|---|---|
+| **Gemini** (default) | `gemini-flash-latest` | Auto-falls back to `gemini-2.5-flash` on 503 |
+| **Groq** | `llama-3.3-70b-versatile` | Requires `pip install "churn-cli[groq]"` |
+| **OpenAI** | `gpt-4o-mini` | Requires `pip install "churn-cli[openai]"` |
+
+Keys can also be set via environment variables instead of `churn auth login`:
+`GEMINI_API_KEY`, `GROQ_API_KEY`, `OPENAI_API_KEY` — these take precedence over stored keys.
 
 ---
 
@@ -131,7 +203,9 @@ Churn scans a local project directory, identifies the most frequently edited fil
 
 **Included:** `.py` `.js` `.ts` `.tsx` `.jsx` `.java` `.go` `.cpp` `.env.example`
 
-**Ignored:** `node_modules/` `.git/` `dist/` `build/` `__pycache__/` `.next/` `venv/` `churn-env/`
+**Ignored:** `node_modules/` `.git/` `dist/` `build/` `__pycache__/` `.next/` `venv/` `churn-env/` `.env`
+
+User can pass additional folders to ignore via `-i/--ignore` (repeatable).
 
 ---
 
@@ -139,18 +213,21 @@ Churn scans a local project directory, identifies the most frequently edited fil
 
 - No code is stored at any point
 - Everything runs locally — no backend server
-- Code is sent to Gemini API for processing only
-- Gemini API does not use API request data for model training
+- Code is sent to your active provider's API for processing only
+- `.env` files are never scanned — hardcoded in the ignore list
+- API keys are stored locally at `~/.churn/config.json` (file permissions locked to owner-only where supported), never transmitted anywhere else
 
 ---
 
 ## Tech Stack
 
 - Python 3.8+
-- `google-genai` — Gemini API SDK
-- `click` — CLI
-- `python-dotenv` — environment variables
+- `click` — CLI framework
 - `questionary` — interactive prompts
+- `python-dotenv` — environment variables
+- `google-genai` — Gemini API SDK
+- `groq` — Groq API SDK (optional)
+- `openai` — OpenAI API SDK (optional)
 - `markdown` + `xhtml2pdf` — PDF report export (optional)
 
 ---
@@ -179,7 +256,9 @@ churn docs /path/to/project
 - [x] Skip folders — `--ignore`
 - [x] `churn docs` — README, PRD, ARCHITECTURE generation
 - [x] PDF export — `REPORT.pdf`
-- [ ] Multi-provider support (Groq, OpenAI, Claude) — `--provider`
+- [x] Multi-provider support (Groq, OpenAI) — `churn config provider`
+- [x] Self-update — `churn update` / `--update`
+- [x] Doc caching — skip unchanged docs, update instead of rewrite
 - [ ] GitHub public repo URL support
 - [ ] VS Code Extension
 - [ ] Custom focus flag — `--focus security`

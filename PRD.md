@@ -1,9 +1,10 @@
 # PRD: Churn
 > One command. Every doc your project needs. Every question your interview demands.
 
-**Version:** 1.3  
+**Version:** 2.0  
 **Status:** In Development  
-**Stack:** Python · Gemini API · FastAPI · Firebase · Razorpay
+**Stack (built):** Python · Gemini / Groq / OpenAI  
+**Stack (planned, not yet built):** FastAPI · Firebase · Razorpay
 
 ---
 
@@ -21,18 +22,17 @@ Churn solves both. Point it at a codebase. Get everything out.
 
 ## 2. Product Vision
 
-A developer runs one command — local path or GitHub URL — and gets either structured interview Q&A or complete project documentation, generated from their actual code.
+A developer runs one command against a local project and gets either structured interview Q&A or complete project documentation, generated from their actual code.
 
 **Tagline:** *"Your codebase. Your docs. Your interview. One command."*
 
 ---
 
-## 3. Two Core Commands
+## 3. Core Commands (Built)
 
 ### `churn interview` — Interview Prep
 ```bash
 churn interview ./my-project
-churn interview https://github.com/username/repo
 churn interview ./my-project --level senior --questions 15
 ```
 Generates level-wise interview Q&A from your codebase.
@@ -40,7 +40,6 @@ Generates level-wise interview Q&A from your codebase.
 ### `churn docs` — Documentation Generator
 ```bash
 churn docs ./my-project
-churn docs https://github.com/username/repo
 churn docs ./my-project --only readme,prd
 ```
 Generates complete project documentation from your codebase:
@@ -52,37 +51,65 @@ churn-docs/
 └── REPORT.pdf
 ```
 
+### `churn auth` — Provider Credential Management
+```bash
+churn auth login [--provider gemini|groq|openai]
+churn auth logout [--provider gemini|groq|openai]
+churn auth status
+```
+Set, remove, or inspect stored API keys per provider.
+
+### `churn config` — Local Configuration
+```bash
+churn config show
+churn config set <key> <value>
+churn config provider [gemini|groq|openai]
+churn config open
+```
+View/edit non-secret config and switch the active AI provider.
+
+### `churn update`
+```bash
+churn update
+churn --update    # equivalent global flag
+```
+Checks PyPI for a newer version and self-updates.
+
+> Note: GitHub URL support (`churn interview https://github.com/...`) described in
+> earlier drafts of this PRD is **not yet implemented** in the current code — the
+> scanner only reads local paths. It remains on the roadmap (Phase 3).
+
 ---
 
 ## 4. Entry Points
 
-### 4a. CLI Tool (Primary — Live on PyPI)
+### 4a. CLI Tool (Primary — Live on PyPI, Built)
 ```bash
 pip install churn-cli
 
-# Interview prep
 churn interview ./my-project
-churn interview https://github.com/username/repo --level mid
+churn interview ./my-project --level mid
 
-# Docs generation
 churn docs ./my-project
-churn docs https://github.com/username/repo --only readme,prd
+churn docs ./my-project --only readme,prd
 ```
 - Runs entirely on user's machine
-- GitHub URL support — auto clone → scan → generate → delete
-- API key stored globally on first run — never asked again
-- Rich progress bar for all long operations
+- API key stored globally per provider on first use — never asked again
+- Multiple AI providers supported and switchable (Gemini, Groq, OpenAI)
+- Doc generation is cache-aware: unchanged code skips regeneration; existing docs are updated in place rather than rewritten from scratch
 
-### 4b. npm Wrapper (Secondary)
+**Not yet built:** GitHub URL auto-clone, rich progress bars (current CLI uses plain `click.echo` status lines).
+
+### 4b. npm Wrapper (Planned)
 ```bash
 npx churn interview ./my-project
 npx churn docs ./my-project
 ```
 - Wraps the Python CLI inside an npm package
 - Requires Python installed on user's machine
-- For JS/Node developers who prefer npx
+- Not present in current codebase
 
-### 4c. REST API (Monetized — Ship After CLI)
+### 4c. REST API (Planned — Monetized, Ship After CLI)
 ```
 POST /api/interview  { "repo_url": "..." }
 POST /api/docs       { "repo_url": "..." }
@@ -92,20 +119,22 @@ POST /api/docs       { "repo_url": "..." }
 - Returns structured JSON
 - Auth via Firebase Google Login
 - Payments via Razorpay
+- Not present in current codebase (no FastAPI, Firebase, or Razorpay code exists yet)
 
-### 4d. VS Code Extension
+### 4d. VS Code Extension (Planned)
 - Sidebar panel — Interview / Docs tabs
 - Calls REST API internally
-- Works on currently open project
+- Not present in current codebase
 
-### 4e. Website (churn.dev)
+### 4e. Website — churn.dev (Planned)
 - Clean single-idea landing — no clutter
 - Paste GitHub URL → get docs or interview questions
 - Backed by REST API
+- Not present in current codebase
 
 ---
 
-## 5. Subscription Tiers (API + Website Only)
+## 5. Subscription Tiers (Planned — API + Website Only)
 
 | Tier | Questions | Docs | Price | Limit |
 |---|---|---|---|---|
@@ -113,26 +142,27 @@ POST /api/docs       { "repo_url": "..." }
 | **Starter** | 30 | README + PRD | Monthly | Resets monthly |
 | **Pro** | 50 | All docs + PDF | Monthly (higher) | Resets monthly |
 
+> Applies only to the future REST API / website. The CLI has no usage limits or tiers —
+> it's free and unlimited, gated only by your own API key's rate limits.
+
 ---
 
 ## 6. Core Workflow
 
 ### Interview Flow
 ```
-SCAN → FILTER → COMPRESS → AI CALL → churn-output.md
+SCAN → COMPRESS → AI CALL → churn-output.md (or .json)
 ```
 
 ### Docs Flow
 ```
-SCAN → FILTER → COMPRESS → AI CALL (per doc) → churn-docs/
+SCAN → COMPRESS → HASH CHECK (skip if unchanged) → AI CALL (per doc) → churn-docs/
 ```
 
-### GitHub URL Flow
+### GitHub URL Flow (Planned, not built)
 ```
 URL → git clone (temp) → SCAN → COMPRESS → GENERATE → delete clone → output
 ```
-
-Progress bar shown for every step.
 
 ---
 
@@ -151,7 +181,7 @@ churn-docs/
 ├── README.md       — what it does, setup, usage, tech stack
 ├── PRD.md          — problem, features, roadmap inferred from code
 ├── ARCHITECTURE.md — folder structure, data flow, key files
-└── REPORT.pdf      — all three combined, shareable
+└── REPORT.pdf      — all three combined, shareable (with --only ...,pdf)
 ```
 
 ### Level Definitions (Interview)
@@ -166,19 +196,26 @@ churn-docs/
 
 ## 8. Tech Stack
 
+### Built
 | Layer | Technology | Reason |
 |---|---|---|
 | CLI | Python 3.8+ + Click | Live on PyPI |
 | File Reading | Python `os` + `pathlib` | Local, no upload needed |
-| Git Analysis | `subprocess` → `git log` | Finds important files |
-| Git Clone | `subprocess` → `git clone` | GitHub URL support |
-| AI Engine | Gemini Flash (`google-genai`) | Free tier generous, fast |
-| AI Fallback | Groq (LLaMA 3.3 70B) | Free, faster than Gemini |
-| Progress UI | `rich` | Clean terminal progress bars |
+| Git Analysis | `subprocess` → `git log` | Finds frequently-edited files to prioritize |
+| AI Providers | Gemini (`google-genai`), Groq, OpenAI | User-switchable via `churn config provider`; Gemini auto-falls back `gemini-flash-latest` → `gemini-2.5-flash` on 503 |
+| Interactive Prompts | `questionary` | Level selection, provider key entry |
+| Config Storage | `~/.churn/config.json` | Per-provider API keys, active provider, misc settings |
+| Doc Caching | SHA-256 hash of compressed code | Skips regenerating unchanged docs; updates existing docs in place |
 | Output (CLI) | Markdown / JSON / PDF | Configurable |
-| PDF Export | `weasyprint` / `reportlab` | Markdown to PDF |
+| PDF Export | `markdown` + `xhtml2pdf` | Pure-Python, no native GTK/Cairo dependency — works out of the box on Windows |
+
+### Planned (not yet built)
+| Layer | Technology | Reason |
+|---|---|---|
+| Git Clone | `subprocess` → `git clone` | GitHub URL support |
+| Progress UI | `rich` | Replace current plain-text status lines |
 | REST API | FastAPI | Python-native, fast |
-| Auth | Firebase Google Login | Simple, no password needed |
+| Auth (API/website) | Firebase Google Login | Simple, no password needed |
 | Payments | Razorpay | India-first, UPI support |
 | npm Wrapper | Node.js shell wrapper | Calls Python binary internally |
 
@@ -196,8 +233,6 @@ Options:
   -o, --output TEXT                 Output file  [default: churn-output.md]
   -f, --format [md|json]            Output format  [default: md]
   -i, --ignore TEXT                 Extra folders to ignore (repeatable)
-      --version                     Show version and exit
-      --help                        Show this message and exit
 ```
 
 ### `churn docs`
@@ -205,10 +240,32 @@ Options:
 churn docs PROJECT_PATH [OPTIONS]
 
 Options:
-  --only TEXT        Comma separated: readme, prd, arch, pdf  [default: all]
+  --only TEXT        Comma separated: readme, prd, arch, pdf  [default: readme,prd,arch]
   -o, --output TEXT  Output folder  [default: churn-docs/]
   -i, --ignore TEXT  Extra folders to ignore (repeatable)
-      --help         Show this message and exit
+  --force            Regenerate every doc even if the code hasn't changed since the last run
+```
+
+### `churn auth`
+```bash
+churn auth login [--provider gemini|groq|openai]
+churn auth logout [--provider gemini|groq|openai]
+churn auth status
+```
+
+### `churn config`
+```bash
+churn config show
+churn config set KEY VALUE
+churn config provider [gemini|groq|openai]
+churn config open
+```
+
+### Global
+```bash
+churn --version
+churn --update
+churn --help
 ```
 
 ---
@@ -218,22 +275,27 @@ Options:
 ```
 node_modules/   .git/        dist/       build/
 __pycache__/    .next/       venv/       churn-env/
-.env            *.lock       *.log       coverage/
+.env
 ```
 
 User can pass additional ignores via `--ignore`.
+
+> Note: earlier drafts of this PRD listed `*.lock`, `*.log`, and `coverage/` as
+> hardcoded ignores — these are not present in the current scanner and are not
+> currently filtered.
 
 ---
 
 ## 11. Privacy & Security
 
-- **No code storage** — processed in memory, wiped immediately
+- **No code storage** — processed in memory, not persisted by Churn
 - **CLI** — runs entirely on user's machine, no server involved
-- **GitHub clone** — deleted immediately after processing
-- **API** — cloned repo deleted after processing
-- **Gemini paid tier** — user code not used for model training
-- **.env files never scanned** — hardcoded in ignore list
-- **API key** — stored locally at `~/.churn/config.json`, never transmitted
+- **API key** — stored locally at `~/.churn/config.json`, file permissions restricted to owner where the OS supports it; never transmitted anywhere except directly to the chosen provider's API
+- **.env files never scanned** — hardcoded in the ignore list
+- **Provider API calls** — code is sent to whichever provider is active (Gemini/Groq/OpenAI) for processing only
+
+> GitHub-clone-then-delete privacy claims apply only to the planned GitHub URL
+> feature, which is not yet implemented.
 
 ---
 
@@ -255,13 +317,17 @@ User can pass additional ignores via `--ignore`.
 - [x] 503 fallback — auto switches model on high demand
 - [x] `pyproject.toml` migration
 
-### Phase 3 — CLI Power Features (v0.3.0)
-- [ ] `click.group()` — `churn interview` + `churn docs` subcommands
-- [ ] `churn docs` — README, PRD, ARCHITECTURE generation
-- [ ] PDF export — `REPORT.pdf`
+### Phase 3 — CLI Power Features ✅ (mostly done)
+- [x] `click.group()` — `churn interview` + `churn docs` subcommands
+- [x] `churn docs` — README, PRD, ARCHITECTURE generation
+- [x] PDF export — `REPORT.pdf` (via `xhtml2pdf`)
+- [x] Multi-provider support — Groq and OpenAI, switchable via `churn config provider`
+- [x] `churn auth` — per-provider login/logout/status
+- [x] `churn config` — show/set/provider/open
+- [x] `churn update` / `--update` — self-update from PyPI
+- [x] Doc caching — hash-based skip + in-place doc updates
 - [ ] GitHub URL support — auto clone → scan → generate → delete
-- [ ] Rich progress bar for all steps
-- [ ] Groq integration — faster, free fallback
+- [ ] Rich progress bar for all steps (currently plain `click.echo` status lines)
 
 ### Phase 4 — npm Wrapper (v0.4.0)
 - [ ] Node.js wrapper calling Python CLI internally
@@ -308,4 +374,3 @@ User can pass additional ignores via `--ignore`.
 ---
 
 *Built by dhawalshankar · Est. 2026 · All rights reserved*
-```
