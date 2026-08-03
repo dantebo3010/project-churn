@@ -1,6 +1,6 @@
 [project]
 name = "churn-cli"
-version = "0.4.1"
+version = "0.4.2"
 description = "Read your codebase. Generate interview questions or full project docs."
 authors = [{name = "dhawalshankar"}]
 readme = "README.md"

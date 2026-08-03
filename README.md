@@ -28,11 +28,14 @@ Requires Python 3.8+. By default Churn uses Gemini — get a free key at [aistud
 
 ## Usage
 
-Churn has two main commands: `interview` for interview prep, and `docs` for documentation generation.
+Churn has two main commands: `interview` for interview prep, and `docs` for documentation generation. Point either at a local folder **or a public/private GitHub repo URL** — Churn clones it to a temp folder, scans it, and deletes the clone automatically when it's done.
 
 ```bash
 churn interview /path/to/your/project
+churn interview https://github.com/owner/repo
+
 churn docs /path/to/your/project
+churn docs https://github.com/owner/repo
 ```
 
 First run pe active provider ka API key maangega — ek baar enter karo, save ho jaata hai globally (`~/.churn/config.json`).
@@ -45,6 +48,7 @@ Generates level-wise interview Q&A from your codebase.
 
 ```bash
 churn interview /path/to/project
+churn interview https://github.com/owner/repo                # works directly on a GitHub repo
 churn interview /path/to/project --level senior          # skip interactive prompt
 churn interview /path/to/project --questions 15           # custom question count (default: 10)
 churn interview /path/to/project --output report.md        # custom output file
@@ -83,6 +87,7 @@ Generates complete project documentation from your codebase.
 
 ```bash
 churn docs /path/to/project
+churn docs https://github.com/owner/repo               # works directly on a GitHub repo
 churn docs /path/to/project --only readme,prd          # generate only specific docs
 churn docs /path/to/project --only readme,prd,arch,pdf # include a combined PDF report
 churn docs /path/to/project --output my-docs/           # custom output folder
@@ -116,23 +121,61 @@ section is inferred from real TODOs and unfinished code paths, not guesses.
 **Smart caching:** Churn hashes your compressed code on every run. If nothing's changed
 since the last `docs` run, unchanged doc types are skipped instead of re-generated — saving
 API calls. Use `--force` to regenerate anyway. If a doc already exists, Churn *updates* it
-instead of rewriting from scratch, preserving wording that's still accurate.
+instead of rewriting from scratch, preserving wording that's still accurate. This caching is
+stable even for GitHub URLs — re-cloning the same repo produces the same hash.
 
 > PDF export uses `xhtml2pdf` (pure Python) — no native GTK/Cairo dependencies, so it
 > works out of the box on Windows, macOS, and Linux. Requires `pip install "churn-cli[pdf]"`.
 
 ---
 
+## GitHub URL Support
+
+Both `churn interview` and `churn docs` accept a GitHub repo URL in place of a local path:
+
+```bash
+churn interview https://github.com/owner/repo
+churn docs https://github.com/owner/repo --only readme,prd
+```
+
+What happens under the hood:
+1. Churn shallow-clones the repo (`git clone --depth 1`) into a temp directory
+2. Scans and compresses it exactly like a local project
+3. Deletes the temp clone the moment it's done — success or failure, the clone never survives past the command
+
+Public repos work with no setup. For **private repos** (or to avoid GitHub's low unauthenticated
+rate limits), set a token first:
+
+```bash
+churn auth github                          # interactive prompt
+churn auth github --token ghp_xxxxxxxx     # non-interactive
+churn auth github --logout                 # remove the stored token
+```
+
+> **Fine-grained PAT scope needed:** if you're using a fine-grained personal access
+> token, "Repository access" alone isn't enough — under **Permissions → Repository
+> permissions**, set **Contents** to at least **Read-only**, or cloning will fail with
+> a `403` / "Write access to repository not granted" error even for private repos you own.
+
+The token is stored the same way as AI provider keys — locally in `~/.churn/config.json`,
+masked in `churn auth status` and `churn config show`, never transmitted anywhere except
+directly to GitHub during the clone. You can also set it via the `GITHUB_TOKEN` environment
+variable instead.
+
+---
+
 ## `churn auth`
 
-Manage API key authentication per provider.
+Manage API key authentication per provider, and your GitHub token.
 
 ```bash
 churn auth login                       # set/update key for the active provider
 churn auth login --provider groq       # set/update key for a specific provider
 churn auth logout                      # remove key for the active provider
 churn auth logout --provider openai    # remove key for a specific provider
-churn auth status                      # show active provider + masked key status for all providers
+churn auth status                      # show active provider + masked key status for all providers + GitHub
+churn auth github                      # set/update your GitHub token (for GitHub URL support)
+churn auth github --logout             # remove the stored GitHub token
 ```
 
 ---
@@ -142,7 +185,7 @@ churn auth status                      # show active provider + masked key statu
 View and edit local Churn configuration.
 
 ```bash
-churn config show                  # print full config (API keys masked)
+churn config show                  # print full config (API keys + GitHub token masked)
 churn config set theme dark        # set a non-secret config value
 churn config provider              # interactively switch active provider
 churn config provider groq         # switch active provider directly
@@ -150,7 +193,7 @@ churn config open                  # print (and try to open) the config file loc
 ```
 
 > `api_key`, `providers`, and `active_provider` can't be changed via `config set` —
-> use `churn auth login` and `churn config provider` for those.
+> use `churn auth login` / `churn auth github` and `churn config provider` for those.
 
 ---
 
@@ -177,7 +220,7 @@ churn --help      # show all commands and options
 
 ## What It Does
 
-Churn scans a local project directory, identifies the most frequently edited files using `git log`, compresses the code, and sends it to your active AI provider (Gemini by default, Groq or OpenAI as alternatives).
+Churn scans a local project directory (or clones a GitHub URL), identifies the most frequently edited files using `git log`, compresses the code, and sends it to your active AI provider (Gemini by default, Groq or OpenAI as alternatives).
 
 - `churn interview` returns interview questions with detailed answers, saved as markdown or JSON.
 - `churn docs` returns a full documentation set (README, PRD, ARCHITECTURE, and an optional combined PDF report).
@@ -190,9 +233,9 @@ Churn supports multiple AI providers — switch anytime with `churn config provi
 
 | Provider | Model | Notes |
 |---|---|---|
-| **Gemini** (default) | `gemini-flash-latest` | Auto-falls back to `gemini-2.5-flash` on 503 |
-| **Groq** | `llama-3.3-70b-versatile` | Requires `pip install "churn-cli[groq]"` |
-| **OpenAI** | `gpt-4o-mini` | Requires `pip install "churn-cli[openai]"` |
+| **Gemini** (default) | `gemini-flash-latest` | Auto-falls back to `gemini-2.5-flash` on 503. Most generous free tier of the three. |
+| **Groq** | `llama-3.3-70b-versatile` | Requires `pip install "churn-cli[groq]"`. Free tier has a daily token cap that resets ~24h after it's hit. |
+| **OpenAI** | `gpt-4o-mini` | Requires `pip install "churn-cli[openai]"`. No auto-renewing free tier — needs prepaid credits added at platform.openai.com before use. |
 
 Keys can also be set via environment variables instead of `churn auth login`:
 `GEMINI_API_KEY`, `GROQ_API_KEY`, `OPENAI_API_KEY` — these take precedence over stored keys.
@@ -215,7 +258,8 @@ User can pass additional folders to ignore via `-i/--ignore` (repeatable).
 - Everything runs locally — no backend server
 - Code is sent to your active provider's API for processing only
 - `.env` files are never scanned — hardcoded in the ignore list
-- API keys are stored locally at `~/.churn/config.json` (file permissions locked to owner-only where supported), never transmitted anywhere else
+- API keys and your GitHub token are stored locally at `~/.churn/config.json` (file permissions locked to owner-only where supported), never transmitted anywhere else
+- GitHub clones are deleted immediately after scanning, whether the run succeeds or fails
 
 ---
 
@@ -229,6 +273,7 @@ User can pass additional folders to ignore via `-i/--ignore` (repeatable).
 - `groq` — Groq API SDK (optional)
 - `openai` — OpenAI API SDK (optional)
 - `markdown` + `xhtml2pdf` — PDF report export (optional)
+- `git` (system binary) — repo history scanning and GitHub URL cloning
 
 ---
 
@@ -259,9 +304,10 @@ churn docs /path/to/project
 - [x] Multi-provider support (Groq, OpenAI) — `churn config provider`
 - [x] Self-update — `churn update` / `--update`
 - [x] Doc caching — skip unchanged docs, update instead of rewrite
-- [ ] GitHub public repo URL support
+- [x] GitHub public **and private** repo URL support — clone, scan, auto-cleanup + `churn auth github`
 - [ ] VS Code Extension
 - [ ] Custom focus flag — `--focus security`
+- [ ] Rich progress bars (replace plain `click.echo` status lines)
 
 ---
 
