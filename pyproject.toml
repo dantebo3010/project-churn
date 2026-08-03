@@ -1,10 +1,12 @@
 [project]
 name = "churn-cli"
 version = "0.4.2"
-description = "Read your codebase. Generate interview questions or full project docs."
+description = "Point it at a local folder or a GitHub repo URL (public or private) — get interview prep or full project docs, generated from your actual code."
 authors = [{name = "dhawalshankar"}]
 readme = "README.md"
+license = "MIT"
 requires-python = ">=3.8"
+keywords = ["interview-prep", "documentation", "readme-generator", "cli", "gemini", "groq", "openai", "github"]
 dependencies = [
     "google-genai",
     "click",
@@ -16,6 +18,9 @@ classifiers = [
     "Programming Language :: Python :: 3",
     "License :: OSI Approved :: MIT License",
     "Operating System :: OS Independent",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Topic :: Software Development :: Documentation",
 ]
 
 [project.optional-dependencies]

@@ -1,6 +1,8 @@
 # Churn
 > One command. Every doc your project needs. Every question your interview demands.
 
+**Open source. Bring your own AI provider key — free and unlimited, forever.**
+
 ---
 
 ## Install
@@ -240,6 +242,25 @@ Churn supports multiple AI providers — switch anytime with `churn config provi
 Keys can also be set via environment variables instead of `churn auth login`:
 `GEMINI_API_KEY`, `GROQ_API_KEY`, `OPENAI_API_KEY` — these take precedence over stored keys.
 
+> **Why bring your own key?** The CLI is fully open source and runs entirely on your
+> machine — Churn never sees or stores your code. Since it's *your* key making the API
+> calls, the CLI itself has no usage limits and costs you nothing beyond your own
+> provider's rate limits. A hosted, no-setup version (no key required) is planned as a
+> separate paid offering — see **Premium / Hosted** below.
+
+---
+
+## Premium / Hosted (Planned)
+
+The CLI will always be free and open source, using your own AI provider key.
+
+For people who don't want to manage a key or install anything, a hosted version is
+planned — you paste a GitHub URL on the website (or hit the REST API), Churn uses
+*its own* key on the backend, and you get output with zero setup. Because that costs
+Churn money per request, it'll be a paid, tiered offering (Free / Starter / Pro — see
+the PRD for details). This hosted backend is a separate, closed-source service and is
+not part of this repository.
+
 ---
 
 ## Files Scanned
@@ -308,10 +329,14 @@ churn docs /path/to/project
 - [ ] VS Code Extension
 - [ ] Custom focus flag — `--focus security`
 - [ ] Rich progress bars (replace plain `click.echo` status lines)
+- [ ] Hosted REST API + website (paid, Churn's own key, zero setup)
 
 ---
 
 ## License
 
-Personal project. All rights reserved.
-© 2026 dhawalshankar
+MIT © 2026 dhawalshankar
+
+The CLI is fully open source — it uses **your own** AI provider API key, so it stays
+free and unlimited for everyone. The planned hosted REST API / website is a separate,
+closed-source offering for people who'd rather not manage a key themselves.

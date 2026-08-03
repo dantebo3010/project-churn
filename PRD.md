@@ -3,6 +3,7 @@
 
 **Version:** 0.4.2
 **Status:** In Development
+**License:** MIT (CLI is fully open source)
 **Stack (built):** Python · Gemini / Groq / OpenAI · Git (clone/log)
 **Stack (planned, not yet built):** FastAPI · Firebase · Razorpay
 
@@ -16,7 +17,7 @@ Two problems, one tool:
 
 **For documentation:** Developers ship code but skip docs. PRDs, READMEs, architecture docs — all written manually, always outdated, always painful.
 
-Churn solves both. Point it at a codebase — local or a GitHub URL — and get everything out.
+Churn solves both. Point it at a codebase — local or a GitHub URL, public or private — and get everything out.
 
 ---
 
@@ -28,7 +29,20 @@ A developer runs one command against a local project **or a GitHub repo URL** an
 
 ---
 
-## 3. Core Commands (Built)
+## 3. Business Model — Open Core
+
+Churn splits into two layers with two different economics:
+
+| Layer | Who pays for AI calls | Cost to us | Price to user |
+|---|---|---|---|
+| **CLI** (open source, MIT) | User — their own Gemini/Groq/OpenAI key | ₹0, always | Free, unlimited |
+| **Hosted API / website** (planned) | Us — our key on the backend | Per-request cost | Paid, tiered (Section 6) |
+
+The CLI runs entirely on the user's machine and uses **their own** API key — Churn never touches billing for that path, so it's genuinely free forever with no artificial limits (only the user's own provider rate limits apply). The planned hosted REST API and website exist for people who don't want to get a key or install anything: Churn's own key runs on the backend, which costs money per request, so that layer is metered and monetized. This is the same open-core shape as GitLab, Supabase, n8n, etc. — the core tool is free and open, convenience/hosting is paid.
+
+---
+
+## 4. Core Commands (Built)
 
 ### `churn interview` — Interview Prep
 ```bash
@@ -80,9 +94,9 @@ Checks PyPI for a newer version and self-updates.
 
 ---
 
-## 4. Entry Points
+## 5. Entry Points
 
-### 4a. CLI Tool (Primary — Live on PyPI, Built)
+### 5a. CLI Tool (Primary — Live on PyPI, Built, Open Source)
 ```bash
 pip install churn-cli
 
@@ -92,7 +106,7 @@ churn interview https://github.com/owner/repo
 churn docs ./my-project
 churn docs https://github.com/owner/repo --only readme,prd
 ```
-- Runs entirely on user's machine
+- Runs entirely on user's machine, MIT licensed, source available
 - API key stored globally per provider on first use — never asked again
 - Multiple AI providers supported and switchable (Gemini, Groq, OpenAI)
 - Doc generation is cache-aware: unchanged code skips regeneration; existing docs are updated in place rather than rewritten from scratch
@@ -100,7 +114,7 @@ churn docs https://github.com/owner/repo --only readme,prd
 
 **Not yet built:** rich progress bars (current CLI uses plain `click.echo` status lines).
 
-### 4b. npm Wrapper (Planned)
+### 5b. npm Wrapper (Planned)
 ```bash
 npx churn interview ./my-project
 npx churn docs ./my-project
@@ -109,32 +123,33 @@ npx churn docs ./my-project
 - Requires Python installed on user's machine
 - Not present in current codebase
 
-### 4c. REST API (Planned — Monetized, Ship After CLI)
+### 5c. REST API (Planned — Monetized, Closed Source, Ship After CLI)
 ```
 POST /api/interview  { "repo_url": "..." }
 POST /api/docs       { "repo_url": "..." }
 ```
-- User sends GitHub repo URL
+- User sends GitHub repo URL — no personal API key required, Churn's own key is used server-side
 - Backend clones, scans, generates, deletes
 - Returns structured JSON
 - Auth via Firebase Google Login
 - Payments via Razorpay
 - Not present in current codebase (no FastAPI, Firebase, or Razorpay code exists yet)
+- This backend is **not** part of the open-source CLI repo
 
-### 4d. VS Code Extension (Planned)
+### 5d. VS Code Extension (Planned)
 - Sidebar panel — Interview / Docs tabs
-- Calls REST API internally
+- Calls REST API internally (so it inherits the hosted/paid model, not the free CLI model)
 - Not present in current codebase
 
-### 4e. Website — churn.dev (Planned)
+### 5e. Website — churn.dev (Planned)
 - Clean single-idea landing — no clutter
 - Paste GitHub URL → get docs or interview questions
-- Backed by REST API
+- Backed by REST API (hosted, paid tiers)
 - Not present in current codebase
 
 ---
 
-## 5. Subscription Tiers (Planned — API + Website Only)
+## 6. Subscription Tiers (Planned — Hosted API + Website Only, Not the CLI)
 
 | Tier | Questions | Docs | Price | Limit |
 |---|---|---|---|---|
@@ -142,12 +157,13 @@ POST /api/docs       { "repo_url": "..." }
 | **Starter** | 30 | README + PRD | Monthly | Resets monthly |
 | **Pro** | 50 | All docs + PDF | Monthly (higher) | Resets monthly |
 
-> Applies only to the future REST API / website. The CLI has no usage limits or tiers —
-> it's free and unlimited, gated only by your own API key's rate limits.
+> Applies only to the future hosted REST API / website, where Churn's own key pays for
+> the AI calls. **The CLI has no usage limits or tiers — it's free and open source,
+> unlimited, gated only by your own API key's rate limits.**
 
 ---
 
-## 6. Core Workflow
+## 7. Core Workflow
 
 ### Interview Flow
 ```
@@ -163,7 +179,7 @@ Both flows detect a GitHub URL automatically (`https://github.com/owner/repo`) �
 
 ---
 
-## 7. Output Formats
+## 8. Output Formats
 
 ### Interview Output
 ```json
@@ -191,7 +207,7 @@ churn-docs/
 
 ---
 
-## 8. Tech Stack
+## 9. Tech Stack
 
 ### Built
 | Layer | Technology | Reason |
@@ -211,14 +227,14 @@ churn-docs/
 | Layer | Technology | Reason |
 |---|---|---|
 | Progress UI | `rich` | Replace current plain-text status lines |
-| REST API | FastAPI | Python-native, fast |
+| REST API | FastAPI | Python-native, fast; closed-source, powers the paid hosted layer |
 | Auth (API/website) | Firebase Google Login | Simple, no password needed |
 | Payments | Razorpay | India-first, UPI support |
 | npm Wrapper | Node.js shell wrapper | Calls Python binary internally |
 
 ---
 
-## 9. CLI Flags
+## 10. CLI Flags
 
 ### `churn interview`
 ```bash
@@ -269,7 +285,7 @@ churn --help
 
 ---
 
-## 10. Files Ignored (Hardcoded)
+## 11. Files Ignored (Hardcoded)
 
 ```
 node_modules/   .git/        dist/       build/
@@ -281,10 +297,10 @@ User can pass additional ignores via `--ignore`.
 
 ---
 
-## 11. Privacy & Security
+## 12. Privacy & Security
 
 - **No code storage** — processed in memory, not persisted by Churn
-- **CLI** — runs entirely on user's machine, no server involved
+- **CLI** — runs entirely on user's machine, no server involved, open source (auditable)
 - **GitHub clones** — shallow-cloned into a temp directory and deleted immediately after scanning, whether the run succeeds or fails
 - **API key / GitHub token** — stored locally at `~/.churn/config.json`, file permissions restricted to owner where the OS supports it; never transmitted anywhere except directly to the chosen AI provider or GitHub respectively. Both are masked in `churn auth status` and `churn config show`
 - **.env files never scanned** — hardcoded in the ignore list
@@ -292,7 +308,7 @@ User can pass additional ignores via `--ignore`.
 
 ---
 
-## 12. Deliverables & Milestones
+## 13. Deliverables & Milestones
 
 ### Phase 1 — CLI MVP ✅
 - [x] Recursive project scanner
@@ -320,13 +336,14 @@ User can pass additional ignores via `--ignore`.
 - [x] `churn update` / `--update` — self-update from PyPI
 - [x] Doc caching — hash-based skip + in-place doc updates
 - [x] GitHub URL support — auto clone → scan → generate → delete, for both public and private (via `churn auth github`) repos
+- [x] Open sourced under MIT
 - [ ] Rich progress bar for all steps (currently plain `click.echo` status lines)
 
 ### Phase 4 — npm Wrapper (v0.5.0)
 - [ ] Node.js wrapper calling Python CLI internally
 - [ ] Published to npm — `npx churn` works globally
 
-### Phase 5 — REST API (v1.0.0)
+### Phase 5 — REST API (v1.0.0, Closed Source, Paid)
 - [ ] FastAPI backend
 - [ ] Firebase Google Login
 - [ ] Razorpay subscription
@@ -346,18 +363,18 @@ User can pass additional ignores via `--ignore`.
 
 ---
 
-## 13. Success Metrics
+## 14. Success Metrics
 
 | Metric | Target |
 |---|---|
 | PyPI installs | 100 in first month |
-| API signups | 50 in first month |
 | GitHub stars | 50 in first month |
-| Paid conversions | 10 in first month |
+| API signups (hosted, once launched) | 50 in first month |
+| Paid conversions (hosted, once launched) | 10 in first month |
 
 ---
 
-## 14. Out of Scope (V1)
+## 15. Out of Scope (V1)
 
 - GitLab / Bitbucket repo URL support — V2
 - Custom question focus (`--focus security`) — V2
@@ -366,4 +383,4 @@ User can pass additional ignores via `--ignore`.
 
 ---
 
-*Built by dhawalshankar · Est. 2026 · All rights reserved*
+*Built by dhawalshankar · Est. 2026 · CLI open sourced under MIT*
