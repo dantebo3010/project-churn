@@ -83,6 +83,51 @@ student's currentElective, and student's wantedElectives includes userProfile's 
 
 ---
 
+## `churn doctor`
+
+Instantly scores a project's health — no AI call, runs in a fraction of a second.
+
+```bash
+churn doctor /path/to/project
+churn doctor https://github.com/owner/repo
+```
+
+Checks README and ARCHITECTURE quality (heuristic — length, headings, keyword coverage),
+plus presence of a LICENSE, Docker setup, CI/CD (GitHub Actions or other), `.gitignore`,
+and a tests folder. Gives a weighted overall grade and a short list of concrete fixes.
+
+### Output Example
+
+```
+  README         ●●●●●●●●●○  9/10
+  Architecture   ●●●●●●●●○○  8/10
+  License        ✗ Missing
+  Docker         ✓ Present
+  CI/CD          ✗ Missing
+  GitHub Actions ✗ Missing
+  .gitignore     ✓ Present
+  Tests          ✗ Missing
+
+  Overall: B+ (87.0%)
+
+  → Add a LICENSE file — takes 30 seconds and shows the project is usable.
+  → No CI/CD detected — even a basic test-on-push workflow helps.
+  → No tests folder found — interviewers often ask about testing strategy.
+```
+
+Run this before an interview — it flags exactly what a reviewer or interviewer is likely
+to notice missing, before they do.
+
+> **`doctor` vs `interview` — what's the difference?**
+> `churn doctor` is a fast, external checklist — it looks at what's *around* your code
+> (README, LICENSE, CI config, tests folder) and tells you what's missing, instantly,
+> with no AI call. `churn interview` goes deeper — it actually reads your code and
+> generates questions about your logic, design decisions, and tradeoffs, the way a real
+> interviewer would probe *inside* the project. Run `doctor` first for a quick fix-list,
+> then `interview` to prep for the harder questions about how it actually works.
+
+---
+
 ## `churn docs`
 
 Generates complete project documentation from your codebase.
@@ -326,6 +371,7 @@ churn docs /path/to/project
 - [x] Self-update — `churn update` / `--update`
 - [x] Doc caching — skip unchanged docs, update instead of rewrite
 - [x] GitHub public **and private** repo URL support — clone, scan, auto-cleanup + `churn auth github`
+- [x] `churn doctor` — instant, no-AI project health score (README/arch heuristics + file-presence checks)
 - [ ] VS Code Extension
 - [ ] Custom focus flag — `--focus security`
 - [ ] Rich progress bars (replace plain `click.echo` status lines)

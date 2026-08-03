@@ -14,6 +14,7 @@ from .compressor import compress
 from .generator import generate, generate_docs
 from .output import save, save_docs, load_cache, save_cache, read_existing_doc
 from . import config as cfgmod
+from .doctor import run_doctor, render_report
 
 LEVEL_CHOICES = {
     "Fresher  (0-1 yr)": "fresher",
@@ -204,6 +205,19 @@ def docs(project_path, only, output, ignore, force):
 
     save_cache(output, cache)
     save_docs(generated, output_dir=output, write_types=write_types, make_pdf=want_pdf)
+
+
+@cli.command()
+@click.argument('project_path')
+def doctor(project_path):
+    """Score a project's health — README, docs, license, CI/CD, tests, Docker.
+
+    Runs instantly, no AI call — pure file-presence + heuristic checks."""
+
+    with resolve_project(project_path) as local_path:
+        report = run_doctor(local_path)
+
+    click.echo(render_report(report))
 
 
 # ── auth ──────────────────────────────────────────────────────────────

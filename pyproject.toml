@@ -1,6 +1,6 @@
 [project]
 name = "churn-cli"
-version = "0.4.2"
+version = "0.5.0"
 description = "Point it at a local folder or a GitHub repo URL (public or private) — get interview prep or full project docs, generated from your actual code."
 authors = [{name = "dhawalshankar"}]
 readme = "README.md"
@@ -16,7 +16,6 @@ dependencies = [
 ]
 classifiers = [
     "Programming Language :: Python :: 3",
-    "License :: OSI Approved :: MIT License",
     "Operating System :: OS Independent",
     "Environment :: Console",
     "Intended Audience :: Developers",

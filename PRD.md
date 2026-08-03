@@ -1,7 +1,7 @@
 # PRD: Churn
 > One command. Every doc your project needs. Every question your interview demands.
 
-**Version:** 0.4.2
+**Version:** 0.5.0
 **Status:** In Development
 **License:** MIT (CLI is fully open source)
 **Stack (built):** Python · Gemini / Groq / OpenAI · Git (clone/log)
@@ -66,6 +66,23 @@ churn-docs/
 ├── ARCHITECTURE.md
 └── REPORT.pdf
 ```
+
+### `churn doctor` — Project Health Check
+```bash
+churn doctor ./my-project
+churn doctor https://github.com/owner/repo
+```
+Instant, no-AI health score: heuristic README/ARCHITECTURE quality scoring (length,
+headings, keyword coverage) plus file-presence checks for LICENSE, Docker, CI/CD,
+GitHub Actions, `.gitignore`, and tests. Outputs a weighted letter grade and concrete
+fix recommendations. Meant to run right before an interview or before sharing a repo —
+flags exactly what a reviewer would notice missing.
+
+> **Scope note:** `doctor` checks what's *externally visible* about a repo — presence
+> of docs, license, CI config, a tests folder. It does not audit code quality, security,
+> or whether tests are actually meaningful — that deeper, code-level understanding is
+> `churn interview`'s job, which reads the actual code and asks about logic, design
+> decisions, and tradeoffs. `doctor` is a fast pre-check; `interview` is the deep one.
 
 ### `churn auth` — Provider & GitHub Credential Management
 ```bash
@@ -336,6 +353,7 @@ User can pass additional ignores via `--ignore`.
 - [x] `churn update` / `--update` — self-update from PyPI
 - [x] Doc caching — hash-based skip + in-place doc updates
 - [x] GitHub URL support — auto clone → scan → generate → delete, for both public and private (via `churn auth github`) repos
+- [x] `churn doctor` — instant, no-AI project health score
 - [x] Open sourced under MIT
 - [ ] Rich progress bar for all steps (currently plain `click.echo` status lines)
 
