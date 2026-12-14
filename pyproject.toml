@@ -5,7 +5,7 @@ description = "Point it at a local folder or a GitHub repo URL (public or privat
 authors = [{name = "dhawalshankar"}]
 readme = "README.md"
 license = "MIT"
-requires-python = ">=3.8"
+requires-python = ">=3.10"
 keywords = ["interview-prep", "documentation", "readme-generator", "cli", "gemini", "groq", "openai", "github"]
 dependencies = [
     "google-genai",

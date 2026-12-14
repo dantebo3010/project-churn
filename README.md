@@ -24,7 +24,7 @@ pip install "churn-cli[groq]"
 pip install "churn-cli[openai]"
 ```
 
-Requires Python 3.8+. By default Churn uses Gemini — get a free key at [aistudio.google.com](https://aistudio.google.com).
+Requires Python 3.10+. By default Churn uses Gemini — get a free key at [aistudio.google.com](https://aistudio.google.com).
 
 ---
 
@@ -331,7 +331,7 @@ User can pass additional folders to ignore via `-i/--ignore` (repeatable).
 
 ## Tech Stack
 
-- Python 3.8+
+- Python 3.10+
 - `click` — CLI framework
 - `questionary` — interactive prompts
 - `python-dotenv` — environment variables
@@ -351,10 +351,19 @@ cd project-churn
 python -m venv venv
 venv\Scripts\activate        # Windows
 source venv/bin/activate     # Mac/Linux
-pip install -e ".[pdf]"
+python -m pip install -e ".[pdf]"
 churn interview /path/to/project
 churn docs /path/to/project
 ```
+
+---
+
+## Contributing and support
+
+Contributions are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) before
+opening a pull request, and follow the [Code of Conduct](CODE_OF_CONDUCT.md).
+For questions and troubleshooting, see [SUPPORT.md](SUPPORT.md). Report
+security concerns privately using [SECURITY.md](SECURITY.md).
 
 ---
 
